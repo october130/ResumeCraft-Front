@@ -7,7 +7,7 @@
           <div class="brand-icon">
             <el-icon :size="40"><MagicStick /></el-icon>
           </div>
-          <h1>AI 智能简历分析系统</h1>
+          <h1>职达Agent</h1>
           <p class="brand-desc">基于大语言模型，智能分析简历、模拟面试、提供专业评估报告</p>
           <div class="feature-list">
             <div class="feature-item">
@@ -94,6 +94,32 @@
         </div>
       </div>
     </div>
+
+    <el-dialog
+      v-model="deviceVerifyVisible"
+      title="新设备登录验证"
+      width="420px"
+      :close-on-click-modal="false"
+    >
+      <div class="verify-body">
+        <p class="verify-tip">检测到新设备登录，验证码已发送至 {{ verifyPhone }}，5 分钟内有效。</p>
+        <el-input
+          v-model="verifyForm.smsCode"
+          placeholder="请输入 6 位验证码"
+          size="large"
+          maxlength="6"
+        />
+      </div>
+      <template #footer>
+        <el-button @click="deviceVerifyVisible = false">取消</el-button>
+        <el-button :disabled="verifyCountdown > 0" @click="handleResendDeviceCode">
+          {{ verifyCountdown > 0 ? `${verifyCountdown}s 后重发` : '重新发送' }}
+        </el-button>
+        <el-button type="primary" :loading="verifyLoading" @click="handleVerifyDevice">
+          验证并登录
+        </el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -102,7 +128,7 @@ import { ref, reactive } from 'vue'
 import { useRouter } from 'vue-router'
 import { User, Lock, Iphone, Message } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
-import { login, register, sendSms } from '../api/user'
+import { login, register, sendSms, verifyDevice, resendDeviceCode } from '../api/user'
 import { useUserStore } from '../store/user'
 
 const router = useRouter()
@@ -110,6 +136,13 @@ const userStore = useUserStore()
 
 const activeTab = ref('login')
 const loading = ref(false)
+
+const deviceVerifyVisible = ref(false)
+const verifyLoading = ref(false)
+const verifyPhone = ref('')
+const verifyCountdown = ref(0)
+const verifyForm = reactive({ challengeId: '', smsCode: '' })
+let verifyTimer = null
 
 const loginForm = reactive({ phone: '', password: '' })
 const loginFormRef = ref(null)
@@ -128,6 +161,15 @@ async function handleLogin() {
   try {
     const res = await login({ phone: loginForm.phone, password: loginForm.password })
     if (res.code === 200) {
+      if (res.data?.needDeviceVerify) {
+        verifyForm.challengeId = res.data.challengeId
+        verifyForm.smsCode = ''
+        verifyPhone.value = res.data.phoneMasked || ''
+        deviceVerifyVisible.value = true
+        startVerifyCountdown(60)
+        return
+      }
+
       userStore.setToken(res.data.token)
       userStore.setUserInfo(res.data)
       ElMessage.success('登录成功')
@@ -135,6 +177,60 @@ async function handleLogin() {
     }
   } finally {
     loading.value = false
+  }
+}
+
+function startVerifyCountdown(seconds) {
+  if (verifyTimer) {
+    clearInterval(verifyTimer)
+  }
+  verifyCountdown.value = seconds
+  verifyTimer = setInterval(() => {
+    verifyCountdown.value--
+    if (verifyCountdown.value <= 0) {
+      clearInterval(verifyTimer)
+      verifyTimer = null
+    }
+  }, 1000)
+}
+
+async function handleVerifyDevice() {
+  if (!verifyForm.smsCode) {
+    ElMessage.warning('请输入验证码')
+    return
+  }
+  verifyLoading.value = true
+  try {
+    const res = await verifyDevice({
+      challengeId: verifyForm.challengeId,
+      smsCode: verifyForm.smsCode
+    })
+    if (res.code === 200) {
+      userStore.setToken(res.data.token)
+      userStore.setUserInfo(res.data)
+      deviceVerifyVisible.value = false
+      ElMessage.success('登录成功')
+      router.push('/dashboard')
+    }
+  } catch (e) {
+    // 响应拦截器已经提示错误
+  } finally {
+    verifyLoading.value = false
+  }
+}
+
+async function handleResendDeviceCode() {
+  if (verifyCountdown.value > 0) {
+    return
+  }
+  try {
+    const res = await resendDeviceCode(verifyForm.challengeId)
+    if (res.code === 200) {
+      ElMessage.success('验证码已重新发送')
+      startVerifyCountdown(60)
+    }
+  } catch (e) {
+    // 响应拦截器已经提示错误
   }
 }
 
@@ -443,5 +539,16 @@ async function handleRegister() {
 .code-btn {
   min-width: 120px;
   border-radius: 10px;
+}
+
+.verify-body {
+  padding: 8px 0;
+}
+
+.verify-tip {
+  margin: 0 0 16px;
+  color: #606266;
+  font-size: 14px;
+  line-height: 1.6;
 }
 </style>

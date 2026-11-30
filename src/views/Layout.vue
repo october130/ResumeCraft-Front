@@ -170,17 +170,17 @@ const breadcrumbName = computed(() => {
   return map[route.path] || ''
 })
 
-function handleCommand(command) {
+async function handleCommand(command) {
   if (command === 'logout') {
-    userStore.logout()
+    await userStore.logout()
     router.push('/login')
   } else if (command.startsWith('/')) {
     router.push(command)
   }
 }
 
-function handleLogout() {
-  userStore.logout()
+async function handleLogout() {
+  await userStore.logout()
   router.push('/login')
 }
 

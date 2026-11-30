@@ -1,5 +1,6 @@
 import axios from 'axios'
 import { ElMessage } from 'element-plus'
+import { getDeviceId, getMachineHint, getDeviceName } from '../utils/device'
 
 // 创建 Axios 实例
 const request = axios.create({
@@ -14,6 +15,12 @@ request.interceptors.request.use(
     if (token) {
       config.headers.Authorization = `Bearer ${token}`
     }
+
+    // 设备标识：后端用来做会话绑定和同机识别
+    config.headers['X-Device-Id'] = getDeviceId()
+    config.headers['X-Machine-Hint'] = getMachineHint()
+    config.headers['X-Device-Name'] = getDeviceName()
+
     return config
   },
   error => Promise.reject(error)
@@ -37,6 +44,8 @@ request.interceptors.response.use(
       localStorage.removeItem('userInfo')
       window.location.href = '/#/login'
       ElMessage.error('登录已过期，请重新登录')
+    } else if (error.response?.status === 403) {
+      ElMessage.error(error.response?.data?.message || '无权限')
     } else {
       ElMessage.error(error.message || '网络错误')
     }

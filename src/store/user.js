@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
+import { logout as logoutApi } from '../api/user'
 
 export const useUserStore = defineStore('user', () => {
   const token = ref(localStorage.getItem('token') || '')
@@ -18,7 +19,13 @@ export const useUserStore = defineStore('user', () => {
     localStorage.setItem('userInfo', JSON.stringify(info))
   }
 
-  function logout() {
+  async function logout() {
+    try {
+      // 先让后端撤销 session，再清本地
+      await logoutApi()
+    } catch (e) {
+      // token 已失效时也继续清本地
+    }
     token.value = ''
     userInfo.value = {}
     localStorage.removeItem('token')

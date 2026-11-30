@@ -19,7 +19,7 @@
 
       <el-col :span="12">
         <el-card shadow="hover">
-          <template #header><span>📱 安全设置</span></template>
+          <template #header><span>安全设置</span></template>
           <div class="security-item">
             <div class="security-left">
               <el-icon :size="20" color="#67c23a"><Iphone /></el-icon>
