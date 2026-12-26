@@ -1,4 +1,5 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
+import { ElMessage } from 'element-plus'
 
 const routes = [
   {
@@ -26,6 +27,9 @@ const routes = [
       { path: 'interview/session/:sessionId', name: 'InterviewSession', component: () => import('../views/InterviewSession.vue') },
       { path: 'interview/report/:sessionId', name: 'InterviewReport', component: () => import('../views/InterviewReport.vue') },
 
+      // AI 面试助手
+      { path: 'ai-helper', name: 'AiHelper', component: () => import('../views/AiHelper.vue') },
+
       // 知识库
       { path: 'knowledge', name: 'KnowledgeBase', component: () => import('../views/KnowledgeBase.vue') },
 
@@ -34,7 +38,15 @@ const routes = [
 
       // 我的
       { path: 'profile', name: 'Profile', component: () => import('../views/Profile.vue') },
-      { path: 'account/security', name: 'AccountSecurity', component: () => import('../views/AccountSecurity.vue') }
+      { path: 'account/security', name: 'AccountSecurity', component: () => import('../views/AccountSecurity.vue') },
+
+      // 系统管理（仅 ADMIN）
+      {
+        path: 'admin/ai-models',
+        name: 'AdminAiModels',
+        component: () => import('../views/AdminAiModels.vue'),
+        meta: { requiresAdmin: true }
+      }
     ]
   }
 ]
@@ -44,13 +56,26 @@ const router = createRouter({
   routes
 })
 
+function getStoredRole() {
+  try {
+    return JSON.parse(localStorage.getItem('userInfo') || '{}').role
+  } catch (e) {
+    return undefined
+  }
+}
+
 router.beforeEach((to, from, next) => {
   const token = localStorage.getItem('token')
   if (to.path !== '/login' && !token) {
     next('/login')
-  } else {
-    next()
+    return
   }
+  if (to.meta.requiresAdmin && getStoredRole() !== 'ADMIN') {
+    ElMessage.error('无权限访问该页面，仅管理员可用')
+    next(from.path && from.path !== to.path && from.path !== '/login' ? from.fullPath : '/dashboard')
+    return
+  }
+  next()
 })
 
 export default router

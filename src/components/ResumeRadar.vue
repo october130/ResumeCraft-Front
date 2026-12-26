@@ -8,12 +8,14 @@
 import { computed } from 'vue'
 import VChart from 'vue-echarts'
 import 'echarts'
+import { FONT_SANS } from '../utils/font'
 
 const props = defineProps({
   scores: { type: Object, default: () => ({}) }
 })
 
 const option = computed(() => ({
+  textStyle: { fontFamily: FONT_SANS },
   radar: {
     indicator: [
       { name: '内容完整性', max: 25 },
@@ -23,9 +25,11 @@ const option = computed(() => ({
       { name: '项目经验', max: 15 }
     ],
     shape: 'circle',
-    splitArea: { areaStyle: { color: ['rgba(64,158,255,0.02)', 'rgba(64,158,255,0.05)'] } },
-    axisLine: { lineStyle: { color: 'rgba(64,158,255,0.2)' } },
-    axisLabel: { color: '#606266', fontSize: 12 }
+    splitNumber: 4,
+    splitArea: { areaStyle: { color: ['transparent', 'transparent'] } },
+    splitLine: { lineStyle: { color: '#dce1e8' } },
+    axisLine: { lineStyle: { color: '#dce1e8' } },
+    axisName: { color: '#3e4753', fontSize: 12, fontFamily: FONT_SANS }
   },
   series: [{
     type: 'radar',
@@ -38,9 +42,9 @@ const option = computed(() => ({
         props.scores.projectScore || 0
       ],
       name: '评分',
-      areaStyle: { color: 'rgba(64,158,255,0.2)' },
-      lineStyle: { color: '#409eff', width: 2 },
-      itemStyle: { color: '#409eff' }
+      areaStyle: { color: 'rgba(31, 58, 95, 0.12)' },
+      lineStyle: { color: '#1f3a5f', width: 1.5 },
+      itemStyle: { color: '#1f3a5f' }
     }]
   }]
 }))

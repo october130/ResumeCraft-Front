@@ -26,28 +26,37 @@ request.interceptors.request.use(
   error => Promise.reject(error)
 )
 
+// 登录失效：清理本地登录态并跳回登录页
+function handleUnauthorized(message) {
+  localStorage.removeItem('token')
+  localStorage.removeItem('userInfo')
+  window.location.href = '/#/login'
+  ElMessage.error(message || '登录已过期，请重新登录')
+}
+
 // 响应拦截器：统一处理错误
 request.interceptors.response.use(
   response => {
     const res = response.data
-    // 后端统一返回 { code, message, data }
-    if (res.code && res.code !== 200) {
-      ElMessage.error(res.message || '请求失败')
-      return Promise.reject(new Error(res.message))
+    // 后端统一返回 { code, message, data }，业务错误也走 HTTP 200
+    if (res && res.code && res.code !== 200) {
+      const message = res.message || '请求失败'
+      if (res.code === 401) {
+        handleUnauthorized(message)
+      } else {
+        ElMessage.error(message)
+      }
+      return Promise.reject(new Error(message))
     }
     return res
   },
   error => {
     if (error.response?.status === 401) {
-      // token 过期或未登录，跳回登录页
-      localStorage.removeItem('token')
-      localStorage.removeItem('userInfo')
-      window.location.href = '/#/login'
-      ElMessage.error('登录已过期，请重新登录')
+      handleUnauthorized(error.response?.data?.message)
     } else if (error.response?.status === 403) {
       ElMessage.error(error.response?.data?.message || '无权限')
     } else {
-      ElMessage.error(error.message || '网络错误')
+      ElMessage.error(error.response?.data?.message || error.message || '网络错误')
     }
     return Promise.reject(error)
   }

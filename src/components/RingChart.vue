@@ -6,23 +6,27 @@
 import { computed } from 'vue'
 import VChart from 'vue-echarts'
 import 'echarts'
+import { FONT_SANS } from '../utils/font'
 
 const props = defineProps({
   data: { type: Array, default: () => [] },   // [{name, value}]
   title: { type: String, default: '' }
 })
 
-const colors = ['#409eff', '#67c23a', '#e6a23c', '#f56c6c', '#909399']
+// 单色系墨蓝深浅梯度，避免彩虹配色与绿色残留
+const colors = ['#1f3a5f', '#47678f', '#7f92aa', '#b3c5db', '#dce1e8']
 
 const option = computed(() => ({
-  title: props.title ? { text: props.title, left: 'center', textStyle: { fontSize: 14, color: '#303133' } } : undefined,
-  tooltip: { trigger: 'item', formatter: '{b}: {c}' },
+  textStyle: { fontFamily: FONT_SANS },
+  title: props.title ? { text: props.title, left: 'center', textStyle: { fontSize: 13, fontWeight: 600, color: '#3e4753' } } : undefined,
+  tooltip: { trigger: 'item', formatter: '{b}: {c}', textStyle: { fontFamily: FONT_SANS } },
   series: [{
     type: 'pie',
-    radius: ['40%', '70%'],
+    radius: ['45%', '68%'],
     center: ['50%', '55%'],
-    itemStyle: { borderRadius: 6, borderColor: '#fff', borderWidth: 2 },
-    label: { color: '#606266', fontSize: 12 },
+    itemStyle: { borderColor: '#fcfcfb', borderWidth: 1 },
+    label: { color: '#3e4753', fontSize: 12 },
+    labelLine: { lineStyle: { color: '#c2cad5' } },
     data: props.data.map((d, i) => ({ ...d, itemStyle: { color: colors[i % colors.length] } }))
   }]
 }))

@@ -1,15 +1,18 @@
 <template>
   <div class="interview-list">
-    <div class="page-header">
-      <h2>模拟面试</h2>
+    <div class="page-head">
+      <div>
+        <h2>面试记录</h2>
+        <p class="page-sub">共 {{ list.length }} 场面试</p>
+      </div>
       <el-button type="primary" @click="showCreateDialog = true">
         <el-icon><Plus /></el-icon> 创建面试
       </el-button>
     </div>
 
     <!-- 创建面试对话框 -->
-    <el-dialog v-model="showCreateDialog" title="创建面试" width="500px">
-      <el-form :model="createForm" label-width="120px">
+    <el-dialog v-model="showCreateDialog" title="创建面试" width="480px">
+      <el-form :model="createForm" label-width="88px">
         <el-form-item label="技能方向" required>
           <el-select v-model="createForm.skillId" placeholder="选择技能方向" style="width: 100%">
             <el-option label="Java 后端" value="java-backend" />
@@ -47,43 +50,43 @@
     </el-dialog>
 
     <!-- 面试列表 -->
-    <el-table :data="list" v-loading="loading" stripe style="width: 100%">
-      <el-table-column label="技能方向" width="140">
-        <template #default="{ row }">{{ row.skillId || '综合' }}</template>
-      </el-table-column>
-      <el-table-column label="难度" width="80">
-        <template #default="{ row }">
-          <el-tag size="small">{{ diffText(row.difficulty) }}</el-tag>
-        </template>
-      </el-table-column>
-      <el-table-column label="题目数" width="80" prop="totalQuestions" />
-      <el-table-column label="状态" width="100">
-        <template #default="{ row }">
-          <el-tag :type="statusTag(row.status)" size="small">{{ statusText(row.status) }}</el-tag>
-        </template>
-      </el-table-column>
-      <el-table-column label="评估" width="100">
-        <template #default="{ row }">
-          <el-tag :type="evalTag(row.evaluationStatus)" size="small">{{ evalText(row.evaluationStatus) }}</el-tag>
-        </template>
-      </el-table-column>
-      <el-table-column label="评分" width="80">
-        <template #default="{ row }">
-          <span v-if="row.overallScore != null" :style="{ color: scoreColor(row.overallScore) }">{{ row.overallScore }}</span>
-          <span v-else style="color: #909399">-</span>
-        </template>
-      </el-table-column>
-      <el-table-column label="创建时间" width="170" prop="createdAt" />
-      <el-table-column label="操作" width="200" fixed="right">
-        <template #default="{ row }">
-          <el-button v-if="row.status === 'IN_PROGRESS' || row.status === 'CREATED'" text type="primary"
-            @click="$router.push(`/interview/session/${row.sessionId}`)">继续答题</el-button>
-          <el-button v-else text type="primary"
-            @click="$router.push(`/interview/report/${row.sessionId}`)">查看报告</el-button>
-          <el-button text type="danger" @click="handleDelete(row.sessionId)">删除</el-button>
-        </template>
-      </el-table-column>
-    </el-table>
+    <div class="panel table-panel">
+      <el-table :data="list" v-loading="loading" stripe style="width: 100%">
+        <el-table-column label="技能方向" min-width="140">
+          <template #default="{ row }">{{ skillLabel(row.skillId) }}</template>
+        </el-table-column>
+        <el-table-column label="难度" width="80">
+          <template #default="{ row }">{{ diffText(row.difficulty) }}</template>
+        </el-table-column>
+        <el-table-column label="题目数" width="80" prop="totalQuestions" />
+        <el-table-column label="状态" width="100">
+          <template #default="{ row }">
+            <span class="state" :class="statusClass(row.status)">{{ statusText(row.status) }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="评估" width="100">
+          <template #default="{ row }">
+            <span class="state" :class="evalClass(row.evaluationStatus)">{{ evalText(row.evaluationStatus) }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="评分" width="80">
+          <template #default="{ row }">
+            <span v-if="row.overallScore != null" :style="{ color: scoreColor(row.overallScore), fontWeight: 600, fontVariantNumeric: 'tabular-nums' }">{{ row.overallScore }}</span>
+            <span v-else class="no-score">-</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="创建时间" width="170" prop="createdAt" />
+        <el-table-column label="操作" width="180" fixed="right">
+          <template #default="{ row }">
+            <el-button v-if="row.status === 'IN_PROGRESS' || row.status === 'CREATED'" text type="primary"
+              @click="$router.push(`/interview/session/${row.sessionId}`)">继续答题</el-button>
+            <el-button v-else text type="primary"
+              @click="$router.push(`/interview/report/${row.sessionId}`)">查看报告</el-button>
+            <el-button text type="danger" @click="handleDelete(row.sessionId)">删除</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+    </div>
   </div>
 </template>
 
@@ -133,7 +136,6 @@ async function handleCreate() {
   try {
     const res = await createSession(createForm.value)
     if (res.code === 200) {
-      // 把题目数据存到 localStorage，面试答题页面需要
       const sessionData = res.data
       localStorage.setItem(`session_${sessionData.sessionId}`, JSON.stringify(sessionData))
       ElMessage.success('面试创建成功')
@@ -154,34 +156,43 @@ async function handleDelete(sessionId) {
   }
 }
 
+function skillLabel(id) {
+  return { 'java-backend': 'Java 后端', frontend: '前端开发', python: 'Python', go: 'Go 开发', algorithm: '数据结构与算法' }[id] || id || '综合'
+}
 function diffText(d) {
   return { junior: '初级', mid: '中级', senior: '高级' }[d] || d
-}
-function statusTag(s) {
-  return { CREATED: 'info', IN_PROGRESS: 'warning', COMPLETED: '', EVALUATED: 'success' }[s] || 'info'
 }
 function statusText(s) {
   return { CREATED: '待开始', IN_PROGRESS: '进行中', COMPLETED: '待评估', EVALUATED: '已完成' }[s] || s
 }
-function evalTag(s) {
-  return { PENDING: 'info', RUNNING: 'warning', COMPLETED: 'success', FAILED: 'danger' }[s] || 'info'
+function statusClass(s) {
+  return s === 'IN_PROGRESS' ? 'is-active' : s === 'FAILED' ? 'is-error' : ''
 }
 function evalText(s) {
   return { PENDING: '待评估', RUNNING: '评估中', COMPLETED: '已完成', FAILED: '失败' }[s] || s
 }
+function evalClass(s) {
+  return s === 'RUNNING' ? 'is-active' : s === 'FAILED' ? 'is-error' : ''
+}
 function scoreColor(s) {
-  if (s >= 80) return '#67c23a'
-  if (s >= 60) return '#e6a23c'
-  return '#f56c6c'
+  if (s >= 80) return 'var(--accent)'
+  if (s >= 60) return 'var(--warn)'
+  return 'var(--danger)'
 }
 </script>
 
 <style scoped>
-.page-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 20px;
+.interview-list {
+  max-width: 1280px;
+  margin: 0 auto;
 }
-.page-header h2 { margin: 0; }
+
+.table-panel {
+  padding: 0;
+  overflow: hidden;
+}
+
+.no-score {
+  color: var(--muted);
+}
 </style>

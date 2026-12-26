@@ -1,7 +1,13 @@
 <template>
   <div class="resume-upload">
-    <h2>上传简历</h2>
-    <el-card class="upload-card">
+    <div class="page-head">
+      <div>
+        <h2>上传简历</h2>
+        <p class="page-sub">支持 PDF、DOCX 格式，单个文件不超过 10MB</p>
+      </div>
+    </div>
+
+    <div class="panel upload-panel">
       <el-upload
         drag
         :show-file-list="false"
@@ -9,32 +15,29 @@
         accept=".pdf,.docx"
         class="upload-area"
       >
-        <el-icon :size="48" color="#409eff"><UploadFilled /></el-icon>
-        <div class="upload-text">将简历拖拽到此处，或 <em>点击上传</em></div>
-        <template #tip>
-          <div class="upload-tip">支持 PDF、DOCX 格式，文件不超过 10MB</div>
-        </template>
+        <el-icon :size="28" class="upload-icon"><Upload /></el-icon>
+        <div class="upload-text">将简历拖到此处，或 <em>点击选择文件</em></div>
       </el-upload>
-    </el-card>
+    </div>
 
-    <el-card style="margin-top: 20px">
-      <template #header><span>📋 上传记录</span></template>
+    <div class="panel records-panel">
+      <h3 class="section-title">上传记录</h3>
       <el-table :data="recentUploads" v-loading="loading" stripe v-if="recentUploads.length">
         <el-table-column prop="fileName" label="文件名" min-width="200" />
-        <el-table-column prop="fileType" label="类型" width="80">
+        <el-table-column label="类型" width="90">
           <template #default="{ row }">
-            <el-tag :type="row.fileType === 'pdf' ? 'danger' : 'primary'" size="small">{{ row.fileType?.toUpperCase() }}</el-tag>
+            <span class="file-type">{{ row.fileType?.toUpperCase() }}</span>
           </template>
         </el-table-column>
         <el-table-column label="状态" width="100">
           <template #default="{ row }">
-            <el-tag :type="parseTagType(row.parseStatus)" size="small">{{ parseText(row.parseStatus) }}</el-tag>
+            <span class="state" :class="parseClass(row.parseStatus)">{{ parseText(row.parseStatus) }}</span>
           </template>
         </el-table-column>
         <el-table-column label="评分" width="80">
           <template #default="{ row }">
-            <span v-if="row.latestScore" :style="{ color: scoreColor(row.latestScore) }">{{ row.latestScore }}</span>
-            <span v-else style="color: #909399">-</span>
+            <span v-if="row.latestScore" :style="{ color: scoreColor(row.latestScore), fontWeight: 600, fontVariantNumeric: 'tabular-nums' }">{{ row.latestScore }}</span>
+            <span v-else class="no-score">-</span>
           </template>
         </el-table-column>
         <el-table-column label="操作" width="100">
@@ -43,8 +46,8 @@
           </template>
         </el-table-column>
       </el-table>
-      <div v-else class="empty">还没有上传过简历</div>
-    </el-card>
+      <div v-else class="empty-text">还没有上传过简历</div>
+    </div>
   </div>
 </template>
 
@@ -70,24 +73,76 @@ async function handleUpload(file) {
   try {
     const res = await uploadResume(file)
     if (res.code === 200) {
-      ElMessage.success('上传成功，正在解析...')
+      ElMessage.success('上传成功，正在解析')
       router.push(`/resume/${res.data.resumeId}`)
     }
   } catch {}
   return false
 }
 
-function parseTagType(s) { return { 0: 'info', 1: 'warning', 2: 'success', 3: 'danger' }[s] || 'info' }
 function parseText(s) { return { 0: '待解析', 1: '解析中', 2: '已完成', 3: '失败' }[s] || '未知' }
-function scoreColor(s) { return s >= 80 ? '#67c23a' : s >= 60 ? '#e6a23c' : '#f56c6c' }
+function parseClass(s) { return s === 1 ? 'is-active' : s === 3 ? 'is-error' : '' }
+function scoreColor(s) { return s >= 80 ? 'var(--accent)' : s >= 60 ? 'var(--warn)' : 'var(--danger)' }
 </script>
 
 <style scoped>
-h2 { margin-bottom: 20px; }
-.upload-card { padding: 20px; }
-.upload-area { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 40px; }
-.upload-text { font-size: 14px; color: #606266; }
-.upload-text em { color: #409eff; font-style: normal; font-weight: 500; }
-.upload-tip { font-size: 12px; color: #909399; margin-top: 8px; }
-.empty { color: #909399; text-align: center; padding: 40px; }
+.resume-upload {
+  max-width: 1000px;
+  margin: 0 auto;
+}
+
+.upload-panel {
+  padding: 0;
+  margin-bottom: 20px;
+}
+
+.upload-area {
+  display: block;
+}
+
+:deep(.upload-area .el-upload) {
+  display: block;
+}
+
+:deep(.upload-area .el-upload-dragger) {
+  width: 100%;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: 48px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+:deep(.upload-area .el-upload-dragger:hover) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.upload-icon {
+  color: var(--muted);
+}
+
+.upload-text {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.upload-text em {
+  color: var(--accent);
+  font-style: normal;
+  font-weight: 600;
+}
+
+.file-type {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.no-score {
+  color: var(--muted);
+}
 </style>

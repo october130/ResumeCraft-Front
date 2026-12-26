@@ -1,27 +1,32 @@
 <template>
   <div class="interview-reports">
-    <h2>评估报告</h2>
+    <div class="page-head">
+      <div>
+        <h2>评估报告</h2>
+        <p class="page-sub">已完成评估的面试</p>
+      </div>
+    </div>
 
-    <el-card v-loading="loading">
-      <el-empty v-if="!loading && completedList.length === 0" description="暂无已完成评估的面试" />
+    <div class="panel table-panel" v-loading="loading">
+      <div v-if="!loading && completedList.length === 0" class="empty-text">暂无评估报告</div>
 
       <el-table v-else :data="completedList" stripe @row-click="goReport">
         <el-table-column label="技能方向" min-width="140">
           <template #default="{ row }">{{ skillLabel(row.skillId) }}</template>
         </el-table-column>
         <el-table-column label="难度" width="80">
-          <template #default="{ row }"><el-tag size="small">{{ diffLabel(row.difficulty) }}</el-tag></template>
+          <template #default="{ row }">{{ diffLabel(row.difficulty) }}</template>
         </el-table-column>
         <el-table-column label="题数" width="60" prop="totalQuestions" />
         <el-table-column label="评分" width="80">
           <template #default="{ row }">
-            <span v-if="row.overallScore != null" :style="{ color: scoreColor(row.overallScore), fontWeight: 'bold', fontSize: '16px' }">{{ row.overallScore }}</span>
-            <span v-else style="color: #909399">-</span>
+            <span v-if="row.overallScore != null" :style="{ color: scoreColor(row.overallScore), fontWeight: 600, fontVariantNumeric: 'tabular-nums' }">{{ row.overallScore }}</span>
+            <span v-else class="no-score">-</span>
           </template>
         </el-table-column>
         <el-table-column label="评估状态" width="100">
           <template #default="{ row }">
-            <el-tag :type="evalTag(row.evaluationStatus)" size="small">{{ evalText(row.evaluationStatus) }}</el-tag>
+            <span class="state" :class="evalClass(row.evaluationStatus)">{{ evalText(row.evaluationStatus) }}</span>
           </template>
         </el-table-column>
         <el-table-column label="完成时间" width="170" prop="completedAt" />
@@ -31,7 +36,7 @@
           </template>
         </el-table-column>
       </el-table>
-    </el-card>
+    </div>
   </div>
 </template>
 
@@ -55,13 +60,29 @@ onMounted(async () => {
 })
 
 function goReport(row) { router.push(`/interview/report/${row.sessionId}`) }
-function skillLabel(id) { return { 'java-backend': 'Java 后端', frontend: '前端开发', python: 'Python', go: 'Go 开发', algorithm: '算法' }[id] || id || '综合' }
+function skillLabel(id) { return { 'java-backend': 'Java 后端', frontend: '前端开发', python: 'Python', go: 'Go 开发', algorithm: '数据结构与算法' }[id] || id || '综合' }
 function diffLabel(d) { return { junior: '初级', mid: '中级', senior: '高级' }[d] || d }
-function evalTag(s) { return { PENDING: 'info', RUNNING: 'warning', COMPLETED: 'success', FAILED: 'danger' }[s] || 'info' }
 function evalText(s) { return { PENDING: '待评估', RUNNING: '评估中', COMPLETED: '已完成', FAILED: '失败' }[s] || s }
-function scoreColor(s) { return s >= 80 ? '#67c23a' : s >= 60 ? '#e6a23c' : '#f56c6c' }
+function evalClass(s) { return s === 'RUNNING' ? 'is-active' : s === 'FAILED' ? 'is-error' : '' }
+function scoreColor(s) { return s >= 80 ? 'var(--accent)' : s >= 60 ? 'var(--warn)' : 'var(--danger)' }
 </script>
 
 <style scoped>
-h2 { margin-bottom: 20px; }
+.interview-reports {
+  max-width: 1280px;
+  margin: 0 auto;
+}
+
+.table-panel {
+  padding: 0;
+  overflow: hidden;
+}
+
+.no-score {
+  color: var(--muted);
+}
+
+:deep(.el-table__row) {
+  cursor: pointer;
+}
 </style>

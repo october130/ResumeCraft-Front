@@ -1,13 +1,14 @@
 <template>
   <div class="resume-scores">
-    <h2>评分总览</h2>
+    <div class="page-head">
+      <div>
+        <h2>评分总览</h2>
+        <p class="page-sub">所有已评分简历的汇总</p>
+      </div>
+    </div>
 
-    <el-card v-loading="loading">
-      <template #header>
-        <span>📊 所有简历评分汇总</span>
-      </template>
-
-      <el-empty v-if="!loading && flatScores.length === 0" description="暂无评分数据" />
+    <div class="panel table-panel" v-loading="loading">
+      <div v-if="!loading && flatScores.length === 0" class="empty-text">暂无评分数据</div>
 
       <el-table v-else :data="flatScores" stripe>
         <el-table-column label="简历" min-width="200">
@@ -15,7 +16,7 @@
         </el-table-column>
         <el-table-column label="总分" width="80">
           <template #default="{ row }">
-            <span :style="{ color: scoreColor(row.overallScore), fontWeight: 'bold' }">{{ row.overallScore }}</span>
+            <span :style="{ color: scoreColor(row.overallScore), fontWeight: 600, fontVariantNumeric: 'tabular-nums' }">{{ row.overallScore }}</span>
           </template>
         </el-table-column>
         <el-table-column label="内容" width="70" prop="contentScore" />
@@ -30,7 +31,7 @@
           </template>
         </el-table-column>
       </el-table>
-    </el-card>
+    </div>
   </div>
 </template>
 
@@ -48,11 +49,9 @@ onMounted(async () => {
     const r = await getResumeList({ pageNum: 1, pageSize: 999 })
     if (r.code === 200) {
       allResumes.value = r.data.records || []
-      // For each resume, fetch its evaluations
       const promises = allResumes.value
         .filter(item => item.latestScore != null)
         .map(async (item) => {
-          // We show what we have from the list
           return {
             resumeId: item.resumeId,
             fileName: item.fileName,
@@ -70,9 +69,17 @@ onMounted(async () => {
   } finally { loading.value = false }
 })
 
-function scoreColor(s) { return s >= 80 ? '#67c23a' : s >= 60 ? '#e6a23c' : '#f56c6c' }
+function scoreColor(s) { return s >= 80 ? 'var(--accent)' : s >= 60 ? 'var(--warn)' : 'var(--danger)' }
 </script>
 
 <style scoped>
-h2 { margin-bottom: 20px; }
+.resume-scores {
+  max-width: 1280px;
+  margin: 0 auto;
+}
+
+.table-panel {
+  padding: 0;
+  overflow: hidden;
+}
 </style>
